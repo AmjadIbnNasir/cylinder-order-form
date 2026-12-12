@@ -144,6 +144,14 @@
         </div>
 
         <div class="form-group">
+            <label for="paymentType">পরিশোধের ধরন *</label>
+            <select id="paymentType" name="paymentType" required>
+                <option value="নগদ" selected>নগদ</option>
+                <option value="বাকি">বাকি</option>
+            </select>
+        </div>
+
+        <div class="form-group">
             <label for="mobile">মোবাইল নম্বর *</label>
             <input type="tel" id="mobile" name="mobile" placeholder="01XXXXXXXXX" required>
         </div>
@@ -203,9 +211,9 @@
         const address = String(formData.get('address') || '').trim();
         const cylinderName = String(formData.get('cylinderName') || '').trim();
         const cylinderPrice = String(formData.get('cylinderPrice') || '').trim();
+        const paymentType = String(formData.get('paymentType') || 'নগদ').trim();
         const mobile = normalizeMobile(formData.get('mobile'));
 
-        // মোবাইল নম্বর শিটে সঠিক রাখা ও ০ যেন না কাটে সেজন্য
         formData.set('mobile', mobile);
 
         const { dateStr, timeStr } = formatOrderDateTime(new Date());
@@ -218,7 +226,7 @@
                                 `*সময়:* ${encodeURIComponent(timeStr)}%0A` +
                                 `*ঠিকানা:* ${encodeURIComponent(address)}%0A` +
                                 `*সিলিন্ডার নাম:* ${encodeURIComponent(cylinderName)}%0A` +
-                                `*সিলিন্ডার দাম:* ${encodeURIComponent(cylinderPrice)} টাকা%0A` +
+                                `*সিলিন্ডার দাম:* ${encodeURIComponent(cylinderPrice)} টাকা (${encodeURIComponent(paymentType)})%0A` +
                                 `*মোবাইল:* ${encodeURIComponent(mobile)}`;
 
                 const whatsappURL = `https://wa.me/${whatsappNumber}?text=${message}`;
