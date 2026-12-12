@@ -158,42 +158,76 @@
     const scriptURL = 'https://script.google.com/macros/s/AKfycbwPPkUVzsjsJC5LNcBzOqY26vJu41dvEmM3NaLHsE31fjocRPCStQ8o6z7lcT--EqXn7w/exec';
     const whatsappNumber = '8801883062929';
 
+    function formatOrderDateTime(dateObj) {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const day = String(dateObj.getDate()).padStart(2, '0');
+        const month = months[dateObj.getMonth()];
+        const year = String(dateObj.getFullYear()).slice(-2);
+
+        let hours = dateObj.getHours();
+        const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+        const ampm = hours >= 12 ? 'pm' : 'am';
+        hours = hours % 12;
+        hours = hours ? hours : 12;
+
+        return {
+            dateStr: `${day}-${month}-${year}`,
+            timeStr: `${hours}:${minutes}${ampm}`
+        };
+    }
+
+    function normalizeMobile(rawMobile) {
+        let cleaned = String(rawMobile || '').trim().replace(/\s+/g, '');
+        if (cleaned.startsWith('+880')) {
+            cleaned = '0' + cleaned.slice(4);
+        } else if (cleaned.startsWith('880') && cleaned.length === 13) {
+            cleaned = '0' + cleaned.slice(3);
+        } else if (cleaned.length === 10 && !cleaned.startsWith('0')) {
+            cleaned = '0' + cleaned;
+        }
+        return cleaned;
+    }
+
     const form = document.getElementById('orderForm');
     const submitBtn = document.getElementById('submitBtn');
     const statusMsg = document.getElementById('status-msg');
 
     form.addEventListener('submit', e => {
         e.preventDefault();
-        
+
         submitBtn.disabled = true;
         submitBtn.innerText = 'প্রসেসিং হচ্ছে...';
         statusMsg.style.display = 'block';
 
         const formData = new FormData(form);
-        const address = formData.get('address');
-        const cylinderName = formData.get('cylinderName');
-        const cylinderPrice = formData.get('cylinderPrice');
-        const mobile = formData.get('mobile');
+        const address = String(formData.get('address') || '').trim();
+        const cylinderName = String(formData.get('cylinderName') || '').trim();
+        const cylinderPrice = String(formData.get('cylinderPrice') || '').trim();
+        const mobile = normalizeMobile(formData.get('mobile'));
 
-        // ১. গুগল শিটে ডেটা পাঠানো
+        // মোবাইল নম্বর শিটে সঠিক রাখা ও ০ যেন না কাটে সেজন্য
+        formData.set('mobile', mobile);
+
+        const { dateStr, timeStr } = formatOrderDateTime(new Date());
+
         fetch(scriptURL, { method: 'POST', body: formData })
             .then(response => {
-                // ২. হোয়াটসঅ্যাপ মেসেজ ফরম্যাট তৈরি
                 const message = `*নতুন সিলিন্ডার অর্ডার*%0A` +
                                 `━━━━━━━━━━━━━━━%0A` +
+                                `*তারিখ:* ${encodeURIComponent(dateStr)}%0A` +
+                                `*সময়:* ${encodeURIComponent(timeStr)}%0A` +
                                 `*ঠিকানা:* ${encodeURIComponent(address)}%0A` +
                                 `*সিলিন্ডার নাম:* ${encodeURIComponent(cylinderName)}%0A` +
                                 `*সিলিন্ডার দাম:* ${encodeURIComponent(cylinderPrice)} টাকা%0A` +
                                 `*মোবাইল:* ${encodeURIComponent(mobile)}`;
 
                 const whatsappURL = `https://wa.me/${whatsappNumber}?text=${message}`;
-                
+
                 form.reset();
                 submitBtn.disabled = false;
                 submitBtn.innerText = 'অর্ডার কনফার্ম করুন';
                 statusMsg.style.display = 'none';
 
-                // ৩. হোয়াটসঅ্যাপে রিডাইরেক্ট করা
                 window.location.href = whatsappURL;
             })
             .catch(error => {
